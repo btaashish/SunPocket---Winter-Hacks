@@ -1,106 +1,85 @@
 # ☀️ SunPocket
 
-**Find the sun before it moves.**
+**Find the sun before it moves.**  
+[Try the live demo](https://btaashish.github.io/SunPocket---Winter-Hacks/) · [Architecture](docs/architecture.md) · [Test results](docs/validation.md) · [AWS build log](docs/evidence/local-build.txt)
 
-An accessibility-aware winter sunlight and outdoor visit planner built for **WeMakeDevs Winter Hacks 2026**.
+[![CI](https://github.com/btaashish/SunPocket---Winter-Hacks/actions/workflows/ci.yml/badge.svg)](https://github.com/btaashish/SunPocket---Winter-Hacks/actions/workflows/ci.yml)
+[![GitHub Pages](https://github.com/btaashish/SunPocket---Winter-Hacks/actions/workflows/pages.yml/badge.svg)](https://github.com/btaashish/SunPocket---Winter-Hacks/actions/workflows/pages.yml)
 
-[![Live Demo](https://img.shields.io/badge/Live-Demo-success)](https://btaashish.github.io/SunPocket---Winter-Hacks/)
-![Python](https://img.shields.io/badge/Python-3.14-blue)
-![React](https://img.shields.io/badge/React-19-blue)
-![TypeScript](https://img.shields.io/badge/TypeScript-blue)
-![AWS](https://img.shields.io/badge/AWS-Serverless-orange)
-![License](https://img.shields.io/badge/License-MIT-green)
+**One extra minute of walking buys half an hour of winter sun** in our simulated New Delhi courtyard.
 
-### [🚀 Live Demo](https://btaashish.github.io/SunPocket---Winter-Hacks/)
+Imagine you have a 30-minute break and need a route without stairs. A bench in sunlight now might be in shadow by the time you sit down. SunPocket checks the entire visit and tells you **where to sit, when to leave and which path to take**.
 
-## About
+| Default visit | Walk from the gate | Time at the bench | Modelled direct sun |
+|---|---:|---|---:|
+| Nearest seat · Gate | 1 min | 09:01–09:31 | 0 min |
+| **SunPocket pick · Neem** | **2 min** | **09:02–09:32** | **30 min** |
 
-SunPocket helps users find sunny outdoor seating during winter by combining solar geometry, building shadow analysis and accessibility-aware route optimization.
+Both rows use the same starting point, departure time and step-free preference. [Inspect the sample plan](data/sample-plan-response.json).
 
-It recommends where to sit, when to leave and how to get there based on sunlight availability, walking time, visit duration and accessibility preferences.
+![Default step-free route to Neem bench, 09:02–09:32](docs/images/plan.jpg)
 
-## Features
+## Try it in 30 seconds
 
-- Minute-by-minute sunlight and shadow prediction
-- Accessibility-aware route optimization
-- Interactive 2D maps and 3D visualization
-- Sunlight-based seating recommendations
-- Dynamic replanning for blocked routes
-- Building-height uncertainty analysis
-- Deadline-aware visit scheduling
-- Alternative recommendations and explanations
-- Browser-based Python execution
-- AWS-ready serverless infrastructure
+1. [Open SunPocket](https://btaashish.github.io/SunPocket---Winter-Hacks/) and select **Reset demo**. Compare Neem with the nearest seat.
+2. Switch to **3D** and move the time slider to see shadows cross the courtyard.
+3. Select **Close Neem bench path**. The planner changes the destination to **Library**, with a new visit from **09:08 to 09:38**.
+4. Under **Change the courtyard**, close **Gate walk**. No route remains, so the planner explains why no seat fits. Reset to start again.
 
-## Tech Stack
-
-| Layer | Technologies |
+| Building shadows in 3D | Rerouting to Library |
 |---|---|
-| Frontend | React, TypeScript, Vite |
-| Backend | Python |
-| Visualization | Three.js, React Three Fiber, SVG |
-| Algorithms | Solar Geometry, Dijkstra's Algorithm |
-| Browser Runtime | Pyodide, WebAssembly |
-| Cloud | AWS Lambda, API Gateway, DynamoDB |
-| Monitoring | CloudWatch, AWS Lambda Powertools |
-| Infrastructure | AWS SAM, CloudFormation |
-| Testing | pytest, Vitest, Ruff |
-| Deployment | GitHub Actions, GitHub Pages |
+| ![3D view of the buildings and their shadows](docs/images/courtyard.jpg) | ![Library bench selected after closing the Neem path](docs/images/reroute.jpg) |
 
-## Architecture
+## How the planner decides
 
 ```mermaid
 flowchart TD
-    A[User Input] --> B[Planning Engine]
-    B --> C[Solar Position and Shadow Analysis]
-    B --> D[Accessibility Route Optimization]
-    C --> E[Recommendation Engine]
-    D --> E
-    E --> F[Visit Plan]
-    F --> G[Interactive Map and 3D Visualization]
+    A[Date and courtyard geometry] --> B[Solar position and shadow tests]
+    B --> C[Clear intervals for each seat]
+    D[Start and path restrictions] --> E[Shortest permitted walks]
+    C --> F[Check arrival, stay and deadline]
+    E --> F
+    F --> G[Rank plans or explain exclusions]
 ```
 
-## AWS Integration
+**Sunlight.** The [solar engine](backend/planner/solar.py) uses NOAA equations to calculate the sun’s direction once per minute. The [geometry engine](backend/planner/geometry.py) casts a ray from each seat toward the sun and checks it against building boxes. If a taller estimate of a building could block the ray, that minute cannot count toward the requested stay.
 
-SunPocket includes a serverless infrastructure implementation with:
+**Walking.** The [route planner](backend/planner/route.py) removes closed paths. With **Avoid steps** enabled, it also removes stairs and paths with unknown access. Dijkstra’s algorithm then finds the fastest remaining walk to each seat. Walking times round up to whole minutes.
 
-- AWS Lambda for planning engine execution
-- Amazon API Gateway for HTTP endpoints
-- Amazon DynamoDB for site data and caching
-- Amazon CloudWatch for monitoring
-- AWS Lambda Powertools for application metrics
-- AWS SAM for infrastructure deployment
+**Scheduling.** A visit must fit entirely inside a clear interval and finish by the user’s deadline. The deadline excludes the return walk. The [ranking logic](backend/planner/rank.py) prioritizes the earliest feasible arrival, then the shorter walk, then the longer clear interval. Changing a route can reuse the day’s shadow calculations.
 
-The AWS infrastructure has been validated and built locally.
-Live AWS deployment is pending.
+## Where AWS fits
 
-The current public demo runs directly in the browser using Pyodide.
+We used **AWS SAM CLI** to validate the [serverless template](infra/template.yaml) and build the Python 3.14 Lambda package. We ran the packaged handler locally. **AWS Lambda Powertools for Python** recorded request duration, error counts, plan outcomes and cache hits.
 
-## Getting Started
+[View the SAM build and API checks](docs/evidence/local-build.txt) · [Inspect a Powertools event](docs/evidence/local-powertools.json) · [Read the API handler](backend/handler.py)
 
-### Prerequisites
+| Environment | Execution |
+|---|---|
+| **Public demo** | GitHub Actions publishes the React and TypeScript app to GitHub Pages. A web worker runs the Python planner through Pyodide and WebAssembly. SVG and Three.js render the courtyard. |
+| **Local API** | The frontend sends requests to a Python server that calls the same handler. This mode supports request metrics. |
+| **AWS deployment design** | The SAM template defines an API Gateway HTTP API, Lambda, DynamoDB caching and CloudWatch logs and alarms. The [deployment script](scripts/deploy.py) supports Amplify hosting. Live AWS resources have not been deployed. |
 
-- Python 3.13+
-- Node.js 22+
-- Git
+## Validation
 
-### Installation
+The [local validation report](docs/validation.md) records **110 backend tests and 10 frontend tests** passing. The [API checks](scripts/smoke.py) cover three read endpoints, seven planning scenarios and two error cases.
+
+Across a 240-position reference dataset, the largest reported differences against pvlib’s implementation of the NREL Solar Position Algorithm were **0.0074° in elevation** and **0.0154° in azimuth**. This comparison checks the solar calculation. It does not establish the accuracy of a real courtyard model.
+
+## Run locally
+
+Use Python 3.13 or 3.14, Node.js 24 and Git. No AWS account is needed for development.
+
+**Terminal 1** — clone the repository and start the API.
 
 ```bash
 git clone https://github.com/btaashish/SunPocket---Winter-Hacks.git
 cd SunPocket---Winter-Hacks
-```
-
-### Start Backend
-
-```bash
 python -m pip install -r requirements-dev.txt
 python backend/local_server.py
 ```
 
-### Start Frontend
-
-Open another terminal:
+**Terminal 2** — start from the repository root and launch the frontend.
 
 ```bash
 cd frontend
@@ -108,80 +87,36 @@ npm ci
 npm run dev
 ```
 
-Visit http://localhost:5173.
+Open [localhost:5173](http://localhost:5173). The local API listens on port 8787.
 
-## Testing
+### Reproduce the checks
+
+From the repository root, after installing both sets of dependencies and with the local API running:
 
 ```bash
 python -m pytest
+python scripts/smoke.py http://127.0.0.1:8787
+npm --prefix frontend test
+npm --prefix frontend run build
 ```
+
+To reproduce the Lambda build, use Python 3.14 and the AWS SAM CLI.
 
 ```bash
-cd frontend
-npm test
-npm run build
+sam validate --lint --template-file infra/template.yaml
+sam build --template-file infra/template.yaml
 ```
 
-### Documented Validation Results
+## Model limits
 
-| Test | Result |
-|---|---|
-| Backend Tests | 110 Passed |
-| Frontend Tests | 10 Passed |
-| Production Build | Passed |
-| AWS SAM Validation | Passed |
-| Lambda Package Build | Passed |
-| Solar Reference Comparison | 240 Sample Positions |
+The [sample courtyard](data/demo-courtyard.json) is simulated. Buildings are simplified boxes. The model accounts for height uncertainty but omits clouds, trees, terrain and moving obstacles. One-minute samples make sunlight windows approximate. Actual path conditions need on-site verification. The planner does not estimate warmth or support dates with clock changes.
 
-## Project Structure
+## Team and credits
 
-```text
-SunPocket/
-├── backend/
-├── frontend/
-├── data/
-├── infra/
-├── scripts/
-├── docs/
-├── .github/
-├── START_HERE.md
-└── README.md
-```
+**B. Thambi Aashish** · Team Lead  
+**Sesank Reddy Yennam** · Team Member  
+WeMakeDevs Winter Hacks 2026
 
-## Deployment
+We used ChatGPT, Claude Code and Codex for design, implementation, debugging, testing and documentation.
 
-The browser-based application is hosted on GitHub Pages
-with automated deployment through GitHub Actions.
-
-**Live URL:** https://btaashish.github.io/SunPocket---Winter-Hacks/
-
-## Documentation
-
-- [Getting Started](START_HERE.md)
-- [Architecture](docs/architecture.md)
-- [Validation](docs/validation.md)
-- [AWS Deployment](infra/deployment.md)
-- [Project Scope](docs/claims.md)
-
-## Limitations
-
-The demonstration uses a simulated courtyard.
-Predictions represent geometric sunlight visibility,
-not weather conditions or thermal comfort.
-Accessibility information requires real-world verification.
-The visit deadline excludes the return journey.
-
-## Team
-
-- **B. Thambi Aashish** — Team Lead
-- **Sesank Reddy Yennam** — Team Member
-
-Built for **WeMakeDevs Winter Hacks 2026**.
-
-## License & Credits
-
-Licensed under the MIT License.
-
----
-
-**SunPocket — Find the sun before it moves.**
+[MIT License](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt) · [Original team repository](https://github.com/sesank09/sunpocket)
