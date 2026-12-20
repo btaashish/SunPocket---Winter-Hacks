@@ -117,6 +117,6 @@ The [sample courtyard](data/demo-courtyard.json) is simulated. Buildings are sim
 **Sesank Reddy Yennam** · Team Member  
 WeMakeDevs Winter Hacks 2026
 
-We used ChatGPT, Claude Code and Codex for design, implementation, debugging, testing and documentation.
+We used ChatGPT for idea and validation and testing
 
 [MIT License](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt) · [Original team repository](https://github.com/sesank09/sunpocket)
