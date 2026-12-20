@@ -182,9 +182,6 @@ Built for **WeMakeDevs Winter Hacks 2026**.
 
 Licensed under the MIT License.
 
-Development acknowledgements and third-party credits
-are available in the [contribution log](docs/contribution-log.md).
-
 ---
 
 **SunPocket — Find the sun before it moves.**
