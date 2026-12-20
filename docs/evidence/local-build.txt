@@ -1,0 +1,32 @@
+........................................................................ [ 65%]
+......................................                                   [100%]
+110 passed in 1.64s
+All checks passed!
+22 files already formatted
+SAM CLI, version 1.175.0
+infra/template.yaml is a valid SAM Template
+Building codeuri: backend runtime: python3.14 architecture: arm64 functions: Planner
+ Running PythonPipBuilder:ResolveDependencies
+ Running PythonPipBuilder:CopySource
+
+Build Succeeded
+
+Built Artifacts  : .aws-sam/build
+Built Template   : .aws-sam/build/template.yaml
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+
+Local adapter, Python 3.14, SAM-built package
+ok    GET /health
+ok    GET /sites
+ok    GET /sites/{id}
+ok    plan: Default step-free request
+ok    plan: Steps allowed takes the shorter stair route
+ok    plan: Garden ramp closed takes the other step-free route
+ok    plan: Both step-free routes closed changes the seat and waits for sun
+ok    plan: Main gate path closed leaves no plan
+ok    plan: After sunset there is no plan
+ok    plan: Early morning picks the only seat in sun
+ok    bad input gives 400
+ok    unknown address gives 404

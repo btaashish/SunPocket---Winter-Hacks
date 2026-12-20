@@ -1,0 +1,1321 @@
+diff --git a/.claude/launch.json b/.claude/launch.json
+deleted file mode 100644
+index 60a7c16..0000000
+--- a/.claude/launch.json
++++ /dev/null
+@@ -1,51 +0,0 @@
+-{
+-  "version": "0.0.1",
+-  "configurations": [
+-    {
+-      "name": "api",
+-      "runtimeExecutable": "python",
+-      "runtimeArgs": [
+-        "backend/local_server.py",
+-        "--port",
+-        "8787"
+-      ],
+-      "port": 8787
+-    },
+-    {
+-      "name": "web",
+-      "runtimeExecutable": "npm",
+-      "runtimeArgs": [
+-        "--prefix",
+-        "frontend",
+-        "run",
+-        "dev"
+-      ],
+-      "port": 5173
+-    },
+-    {
+-      "name": "web-production",
+-      "runtimeExecutable": "npm",
+-      "runtimeArgs": [
+-        "--prefix",
+-        "frontend",
+-        "run",
+-        "preview"
+-      ],
+-      "port": 4173
+-    },
+-    {
+-      "name": "web-browser-only",
+-      "runtimeExecutable": "python",
+-      "runtimeArgs": [
+-        "-m",
+-        "http.server",
+-        "4180",
+-        "--bind",
+-        "127.0.0.1",
+-        "--directory",
+-        "frontend/dist-browser"
+-      ],
+-      "port": 4180
+-    }
+-  ]
+-}
+diff --git a/.gitattributes b/.gitattributes
+index 5820331..b94bb09 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -1,2 +1,4 @@
+ * text=auto eol=lf
+ *.pdf binary
++
++*.cmd text eol=crlf
+diff --git a/.gitignore b/.gitignore
+index 26533b7..086c893 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -12,3 +12,6 @@ samconfig.toml
+ !.env.example
+ *.tsbuildinfo
+ .DS_Store
++
++# Local AI editor launch settings
++.claude/
+diff --git a/README.md b/README.md
+index 64413ab..8c32bd5 100644
+--- a/README.md
++++ b/README.md
+@@ -2,7 +2,9 @@
+ 
+ **Find the sun before it moves.**
+ 
+-**Try it: https://sesank09.github.io/sunpocket/**
++[Original public demo](https://sesank09.github.io/sunpocket/) · [Run the fixed local package](START_HERE.md)
++
++The public build may differ from this source. The selected deadline is the end of the seated visit. The return walk is excluded.
+ 
+ SunPocket plans a short outdoor visit on a cold day. Given a courtyard, a starting point, the time you
+ have and whether you need to avoid steps, it tells you which seat will be in the sun, when to leave and
+@@ -49,17 +51,16 @@ The result is deterministic, and no AI model takes part in it. See
+ 
+ ## AWS
+ 
+-API Gateway and Lambda run the planner, DynamoDB holds site models and cached shadows, CloudWatch
+-records logs, metrics and alarms, and Amplify hosts the frontend. Everything except Amplify is in
++The local demo runs the SAM-built handler with AWS Lambda Powertools metrics and a memory cache.
++The optional cloud design uses API Gateway, Lambda, DynamoDB, CloudWatch and Amplify. Everything except Amplify is in
+ [infra/template.yaml](infra/template.yaml). Steps are in [infra/deployment.md](infra/deployment.md).
+ 
+-**Status: not deployed to AWS yet.** The template builds and passes its checks, and one command,
+-`python scripts/deploy.py`, deploys it.
++**Cloud status** — No AWS deployment has been made. Review permissions and costs before any deployment.
+ 
+ ## The live site
+ 
+ https://sesank09.github.io/sunpocket/ is on GitHub Pages and has no server. It runs the same handler and
+-planner code as Lambda, unchanged, inside the visitor's browser using Pyodide (Python compiled to
++planning logic as the Lambda package, with server metrics disabled, inside the visitor's browser using Pyodide (Python compiled to
+ WebAssembly). It does not use AWS. The first visit downloads about 7 MB.
+ 
+ To update it, run `python scripts/build_browser.py --publish` after committing.
+@@ -98,10 +99,11 @@ scripts/    AWS deployment, no-server build, smoke test, fixtures, table seeding
+ 
+ B. Thambi Aashish (lead) and Sesank Reddy Yennam, for WeMakeDevs Winter Hacks 2026.
+ 
+-## AI use
++## Development tools and attribution
+ 
+-The team wrote the project blueprint. Claude Code, an AI coding tool, wrote the first version of the code,
+-tests and documents from it. See [docs/contribution-log.md](docs/contribution-log.md) for the details and
+-the libraries used. The planner itself uses no AI.
++ChatGPT helped with concept design, the project blueprint and review. Codex implemented the subsequent repairs, metrics, local launchers, tests and demo materials.
++Claude Code generated the initial implementation, tests and documentation from the blueprint. See the
++[contribution log](docs/contribution-log.md) for details and library credits.
++SunPocket's runtime planner uses deterministic geometry and routing, not a generative AI service.
+ 
+ MIT License.
+diff --git a/START_HERE.md b/START_HERE.md
+new file mode 100644
+index 0000000..6f6fe14
+--- /dev/null
++++ b/START_HERE.md
+@@ -0,0 +1,42 @@
++# SunPocket • Run the fixed demo
++
++Extract the entire ZIP into a short local folder such as C:\SunPocket. Keep the folders together, including .aws-sam. Double-click Start-SunPocket.cmd on Windows. If the browser does not open, visit http://127.0.0.1:8787/ while the terminal is running. Press Ctrl+C to stop it.
++
++- **Python 3.12 or newer** runs the SAM-built package and prints AWS Lambda Powertools metrics in the terminal. No pip install, credentials, Docker or cloud account is needed for this packaged demo. The equivalent terminal command from this folder is `python -I scripts/demo.py`. If the port is busy, add `--port 8890`.
++- **Node 22 or newer** is the fallback when Python is missing. To select it explicitly run `node scripts/browser-demo.mjs`. The Python planner runs inside the browser using Pyodide. This mode has no server metrics. Opening index.html directly will not load the worker.
++- The launcher only serves local files on this computer. It does not push to GitHub, upload data or provision AWS resources.
++
++## Try the fix
++
++1. Use Reset demo. The nearest bench has 0 clear minutes. Neem gives 30, from 09:02 to 09:32.
++2. Click Close Neem bench path. The route, time slider and map move to Library at 09:08. Click Reopen to reverse it.
++3. Close Gate walk under Change the courtyard. No route remains. Undo changes or reset.
++4. On a phone, use Edit visit. End sitting by excludes the return walk.
++
++See docs/demo-script.md for a recording plan, docs/submission.md for the draft writeup and docs/validation.md for test evidence. Verify individual credits and eligibility before submission.
++
++## Keep the team's Git history
++
++This folder is a source snapshot with local build outputs. It has no Git history. The included fixes.patch is for the original, unmodified repository at 538346e only. The ZIP already has all changes applied. Do not apply both the earlier cleanup patch and this patch.
++
++To transfer changes, use a clean checkout of the original repository, create a working branch and run the commands below from that checkout. Replace the patch path with its actual location. Stop if the check fails. Review the changes before committing with your own account.
++
++```
++git switch -c sunpocket-fixes
++git apply --check "C:\SunPocket\fixes.patch"
++git apply "C:\SunPocket\fixes.patch"
++git status --short
++```
++
++A source checkout requires rebuilding. With Python 3.14, AWS SAM CLI, Node 22+ and the development requirements installed, run these from the repository root.
++
++```
++python -m pip install -r requirements-dev.txt
++sam validate --lint -t infra/template.yaml
++sam build -t infra/template.yaml
++npm --prefix frontend ci
++npm --prefix frontend run build
++python scripts/build_browser.py
++```
++
++The browser build goes to frontend/dist-browser. Only that folder is intended for static hosting. Keep the rest of this archive out of the site's public assets. The original GitHub Pages link stays on its previous version until an authorized maintainer publishes a new build.
+diff --git a/Start-SunPocket.cmd b/Start-SunPocket.cmd
+new file mode 100644
+index 0000000..4e1dd06
+--- /dev/null
++++ b/Start-SunPocket.cmd
+@@ -0,0 +1,27 @@
++@echo off
++setlocal
++cd /d "%~dp0"
++where py >nul 2>nul
++if errorlevel 1 goto python
++py -3 -I -c "import sys; sys.exit(sys.version_info < (3,12))" >nul 2>nul
++if errorlevel 1 goto python
++py -3 -I scripts\demo.py
++goto finish
++:python
++where python >nul 2>nul
++if errorlevel 1 goto browser
++python -I -c "import sys; sys.exit(sys.version_info < (3,12))" >nul 2>nul
++if errorlevel 1 goto browser
++python -I scripts\demo.py
++goto finish
++:browser
++where node >nul 2>nul
++if errorlevel 1 goto missing
++node scripts\browser-demo.mjs
++goto finish
++:missing
++echo Install Python 3.12 or later, or use Node 22 or later for browser-only mode.
++pause
++exit /b 1
++:finish
++if errorlevel 1 pause
+diff --git a/backend/handler.py b/backend/handler.py
+index adf38da..4c1e8ae 100644
+--- a/backend/handler.py
++++ b/backend/handler.py
+@@ -5,6 +5,7 @@ from __future__ import annotations
+ import base64
+ import json
+ import logging
++import sys
+ import time
+ 
+ from planner import ENGINE_VERSION
+@@ -78,26 +79,27 @@ def _route(method: str, path: str, event: dict) -> dict:
+ 
+ 
+ def _log_request(route: str, status: int, elapsed_ms: float, result: dict) -> None:
+-    """One structured line that is also a CloudWatch Embedded Metric Format record."""
+-    metrics = [
+-        {"Name": "DurationMs", "Unit": "Milliseconds"},
+-        {"Name": "ClientErrors", "Unit": "Count"},
+-        {"Name": "ServerErrors", "Unit": "Count"},
+-    ]
+-    line = {
+-        "_aws": {
+-            "Timestamp": int(time.time() * 1000),
+-            "CloudWatchMetrics": [{"Namespace": "SunPocket", "Dimensions": [["Route"]], "Metrics": metrics}],
+-        },
+-        "Route": route,
+-        "DurationMs": round(elapsed_ms, 2),
+-        "ClientErrors": int(400 <= status < 500),
+-        "ServerErrors": int(status >= 500),
+-        "status": status,
+-        "engineVersion": ENGINE_VERSION,
+-    }
++    """One EMF record per API request. Never log visitor inputs."""
++    if sys.platform == "emscripten":
++        return  # The browser-only build has no server or telemetry.
++    from aws_lambda_powertools.metrics import EphemeralMetrics, MetricUnit
++
++    # Keep concurrent visits isolated, including on the threaded local server.
++    metrics = EphemeralMetrics(namespace="SunPocket")
++    metrics.add_dimension(name="Route", value=route)
++    metrics.add_metric(name="DurationMs", unit=MetricUnit.Milliseconds, value=round(elapsed_ms, 2))
++    metrics.add_metric(name="ClientErrors", unit=MetricUnit.Count, value=int(400 <= status < 500))
++    metrics.add_metric(name="ServerErrors", unit=MetricUnit.Count, value=int(status >= 500))
++    metrics.add_metadata(key="status", value=status)
++    metrics.add_metadata(key="engineVersion", value=ENGINE_VERSION)
+     if "cache" in result:
+-        line.update(planStatus=result["status"], cache=result["cache"])
++        metrics.add_metadata(key="planStatus", value=result["status"])
++        metrics.add_metadata(key="cache", value=result["cache"])
++    line = metrics.serialize_metric_set()
++    # Keep the existing scalar contract for our single-sample metrics.
++    for name in ("DurationMs", "ClientErrors", "ServerErrors"):
++        if isinstance(line[name], list):
++            line[name] = line[name][0]
+     print(json.dumps(line), flush=True)
+ 
+ 
+diff --git a/backend/requirements.txt b/backend/requirements.txt
+index f99d064..88a3928 100644
+--- a/backend/requirements.txt
++++ b/backend/requirements.txt
+@@ -1,2 +1,3 @@
+ # Time zone data, in case the Lambda image has none. boto3 comes with the runtime.
+ tzdata==2026.3
++aws-lambda-powertools==3.42.1
+diff --git a/backend/tests/test_api.py b/backend/tests/test_api.py
+index 348b6fb..6c38d14 100644
+--- a/backend/tests/test_api.py
++++ b/backend/tests/test_api.py
+@@ -262,3 +262,30 @@ def test_local_server_round_trip(base_request):
+     finally:
+         server.shutdown()
+         server.server_close()
++
++
++def test_plan_reassignment_and_exact_end_of_stay(base_request):
++    status, response = call("POST", "/plan", {**base_request, "scenario": {"closedEdges": ["neem-spur"]}})
++    plan = response["recommendation"]
++    assert status == 200
++    assert (plan["seatId"], plan["departure"], plan["arrival"], plan["finish"]) == (
++        "library-bench",
++        "09:06",
++        "09:08",
++        "09:38",
++    )
++    for end, expected in [("09:32", "plan_found"), ("09:31", "no_feasible_plan")]:
++        status, result = call("POST", "/plan", {**base_request, "latestFinish": end})
++        assert status == 200 and result["status"] == expected
++
++
++def test_metrics_are_scoped_to_one_request(capsys, base_request):
++    call("POST", "/plan", base_request)
++    call("POST", "/plan", {**base_request, "durationMin": -1})
++    call("GET", "/health")
++    plan, bad, health = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
++    assert plan["planStatus"] == "plan_found"
++    assert bad["ClientErrors"] == 1 and bad["status"] == 400
++    assert health["Route"] == "health" and health["ClientErrors"] == 0
++    for line in (bad, health):
++        assert "cache" not in line and "planStatus" not in line
+diff --git a/docs/architecture.md b/docs/architecture.md
+index 58a8c2f..023c9ff 100644
+--- a/docs/architecture.md
++++ b/docs/architecture.md
+@@ -1,5 +1,7 @@
+ # Architecture
+ 
++The following diagram describes the optional cloud deployment. The packaged local demo serves the compiled React UI and routes /api requests to the SAM-built Python handler on loopback. AWS Lambda Powertools writes embedded metrics to stdout, and the cache lives in memory. The browser-only build runs the planner with Pyodide and skips server metrics.
++
+ ```
+ Browser (React, SVG plan, optional three.js view)      Amplify Hosting
+    |  GET /sites/{id}, POST /plan
+diff --git a/docs/contribution-log.md b/docs/contribution-log.md
+index 7fd0afa..ec1c15d 100644
+--- a/docs/contribution-log.md
++++ b/docs/contribution-log.md
+@@ -1,25 +1,27 @@
+ # Contribution log
+ 
+-Fill this in yourselves, truthfully. The event rules ask for both builders' contributions and the AI
+-tools used.
++Team members should confirm their own contributions and add any missing work before submission.
+ 
+ ## AI tools
+ 
+ | Tool | Used for |
+ | --- | --- |
++| ChatGPT | Helped with concept design, the project blueprint and review |
++| ChatGPT with Codex | Updated the interface, fixed map and deadline behavior, added AWS Lambda Powertools, automated tests, launchers, documentation and a captioned walkthrough on December 20, 2026 |
+ | Claude Code (Claude Opus 5.5) | Wrote the first version of the backend, frontend, tests, AWS template, deployment scripts and documents from the team's blueprint, and published the GitHub Pages site, on December 19, 2026 |
+ 
+ ## People
+ 
+-| Date (IST) | Person | What they did | Commit |
+-| --- | --- | --- | --- |
+-| | B. Thambi Aashish | | |
+-| | Sesank Reddy Yennam | | |
++| Person | What can be confirmed from the available project context |
++| --- | --- |
++| B. Thambi Aashish | Team lead. Set the software-only constraint, requested the project blueprint and directed the review and repair pass. |
++| Sesank Reddy Yennam | The original repository and Pages demo are hosted under sesank09. Confirm personal implementation and testing work directly with the member. |
+ 
+ ## Libraries
+ 
+ | Library | License | Used for |
+ | --- | --- | --- |
++| AWS Lambda Powertools for Python | MIT | Embedded metrics in the Python API |
+ | React | MIT | Interface |
+ | three.js, React Three Fiber, Drei | MIT | 3D view |
+ | Vite, Vitest | MIT | Build and frontend tests |
+diff --git a/docs/demo-script.md b/docs/demo-script.md
+index 9a96151..edd04ff 100644
+--- a/docs/demo-script.md
++++ b/docs/demo-script.md
+@@ -1,23 +1,15 @@
+-# Demo script
++# SunPocket recording guide
+ 
+-Target 2:45 to 2:55. Press "Reset demo" before recording. The values below come from the saved
+-scenarios, so they will match what you see.
++Use the Python launcher for this sequence. The terminal should show the SAM package and AWS Lambda Powertools version. Leave the terminal visible for the last part. On a small screen, open Edit visit to see the inputs.
+ 
+-| Time | On screen | Say |
++| Time | Show | Suggested narration |
+ | --- | --- | --- |
+-| 0:00-0:15 | The answer at the top of the page | "It's a cold morning. You want to take your grandmother outside for half an hour of sun, without steps. Which bench, and when do you leave?" |
+-| 0:15-0:42 | The visit form; "Invented courtyard" label | "This sample courtyard is invented, and the app says so. We start at the main gate, after nine, back by eleven, 30 minutes of sun, no steps." |
+-| 0:42-1:20 | Press "Find a seat". Move the time slider from 08:00 to 11:00 | "Leave at 9:00, Neem bench until 9:32. The yellow ground is in the sun. Striped ground depends on a building height we don't know exactly, so we never promise it." |
+-| 1:20-1:50 | Close "Garden ramp", then also "East walk", then "Gate walk" | "Close the ramp and it finds another step-free route. Close that too and it moves you to the Gate bench and tells you to wait until 9:44 for the shadow to pass. Close the gate and it says no seat fits, and why." |
+-| 1:50-2:13 | Undo. Show the comparison table | "The nearest bench, with the same request, gives zero minutes of sun. This one gives thirty." |
+-| 2:13-2:38 | AWS console: the API, the Lambda log line, the metric. Then the test output | "API Gateway passes the request to one Lambda function. DynamoDB keeps each day's shadows. CloudWatch shows this request. The tests compare our sun positions with a separate published algorithm." |
+-| 2:38-2:55 | Live link and repository | "SunPocket. Find the sun before it moves." |
+-
+-Before recording:
+-
+-- Record the AWS section only if it is deployed. Otherwise show the template and `sam build`, and say:
+-  "The live site runs our Python planner in the browser. The same code is packaged for AWS Lambda, but
+-  we have not deployed it there."
+-- The live link is https://sesank09.github.io/sunpocket/. Open it once beforehand so it starts quickly.
+-- Add captions and check them.
+-- Open the video link in a signed-out browser.
++| 0–12 s | Reset demo, then the comparison | On a winter morning, the nearest bench gets zero minutes of sun during our visit. What if one more minute of walking could give us half an hour? |
++| 12–25 s | Form, answer, pink route | This is a simulated Delhi courtyard. We can leave at nine and need to finish sitting by eleven. The return walk is separate. The recorded step-free route gets us to Neem at 09:02, with sun until 09:32. |
++| 25–40 s | Turn on 3D, return to Plan, move the time slider | Building heights are estimates. We test both ends of each range every minute. We exclude minutes when a building might block the sun. |
++| 40–55 s | Jump to arrival and close Neem bench path | The route is blocked. Now we leave at 09:06 for Library. The route and map clock both update to the new arrival at 09:08. |
++| 55–70 s | Close Gate walk, then Reset demo | If we cannot get through the gate, the route disappears. Reset returns us to the original plan. |
++| 70–90 s | Show the terminal and docs/evidence/local-build.txt | AWS SAM built this Lambda package. We run the handler locally. AWS Lambda Powertools records the plan result, processing time and cache hits. We have not deployed to AWS. |
++| 90–100 s | Show the final build and repository | SunPocket estimates building shadows. Weather and actual path conditions can change. Find the sun before it moves. |
++
++When recording browser-only mode, say that Pyodide runs the planner in the browser. Use actual local logs or build evidence for the AWS segment. The included silent walkthrough uses captions and local log excerpts. Review the final links while signed out.
+diff --git a/docs/evidence/local-build.txt b/docs/evidence/local-build.txt
+new file mode 100644
+index 0000000..edc90d7
+--- /dev/null
++++ b/docs/evidence/local-build.txt
+@@ -0,0 +1,32 @@
++........................................................................ [ 65%]
++......................................                                   [100%]
++110 passed in 1.64s
++All checks passed!
++22 files already formatted
++SAM CLI, version 1.175.0
++infra/template.yaml is a valid SAM Template
++Building codeuri: backend runtime: python3.14 architecture: arm64 functions: Planner
++ Running PythonPipBuilder:ResolveDependencies
++ Running PythonPipBuilder:CopySource
++
++Build Succeeded
++
++Built Artifacts  : .aws-sam/build
++Built Template   : .aws-sam/build/template.yaml
++
++ Test Files  2 passed (2)
++      Tests  10 passed (10)
++
++Local adapter, Python 3.14, SAM-built package
++ok    GET /health
++ok    GET /sites
++ok    GET /sites/{id}
++ok    plan: Default step-free request
++ok    plan: Steps allowed takes the shorter stair route
++ok    plan: Garden ramp closed takes the other step-free route
++ok    plan: Both step-free routes closed changes the seat and waits for sun
++ok    plan: Main gate path closed leaves no plan
++ok    plan: After sunset there is no plan
++ok    plan: Early morning picks the only seat in sun
++ok    bad input gives 400
++ok    unknown address gives 404
+diff --git a/docs/evidence/local-powertools.json b/docs/evidence/local-powertools.json
+new file mode 100644
+index 0000000..e7145dc
+--- /dev/null
++++ b/docs/evidence/local-powertools.json
+@@ -0,0 +1,37 @@
++{
++  "_aws": {
++    "Timestamp": 1797779560321,
++    "CloudWatchMetrics": [
++      {
++        "Namespace": "SunPocket",
++        "Dimensions": [
++          [
++            "Route"
++          ]
++        ],
++        "Metrics": [
++          {
++            "Name": "DurationMs",
++            "Unit": "Milliseconds"
++          },
++          {
++            "Name": "ClientErrors",
++            "Unit": "Count"
++          },
++          {
++            "Name": "ServerErrors",
++            "Unit": "Count"
++          }
++        ]
++      }
++    ]
++  },
++  "Route": "plan",
++  "status": 200,
++  "engineVersion": "1.0.0",
++  "planStatus": "plan_found",
++  "cache": "hit",
++  "DurationMs": 1.36,
++  "ClientErrors": 0.0,
++  "ServerErrors": 0.0
++}
+diff --git a/docs/submission.md b/docs/submission.md
+new file mode 100644
+index 0000000..8f441f8
+--- /dev/null
++++ b/docs/submission.md
+@@ -0,0 +1,16 @@
++# SunPocket • Draft submission
++
++On a cold winter morning, the nearest bench may spend the whole visit in shade. SunPocket chooses a bench, departure time and route for a requested stretch of sun. In our simulated Delhi courtyard, a one-minute walk gives zero clear minutes on arrival. A two-minute walk to Neem bench gives thirty.
++
++We compute the position of the sun minute by minute, test building shadows at both ends of each height range, and exclude uncertain minutes. Dijkstra's algorithm finds the shortest allowed walk. With Avoid steps selected, routes with stairs or unverified access are excluded. Closing Neem bench path changes the recommendation to Library at 09:08. Blocking the entrance leaves no valid plan.
++
++The interface uses React, TypeScript, SVG and three.js. AWS SAM built the Python Lambda package. AWS Lambda Powertools emits request metrics from our local run. GitHub Pages runs a separate Pyodide build in the browser. We have not deployed the AWS infrastructure. The courtyard is simulated, and weather and real-world accessibility have not been verified.
++
++ChatGPT supported ideation and review. Claude Code generated the initial implementation, infrastructure, tests and documentation. ChatGPT with Codex implemented the later fixes, local demo packaging, testing and captioned walkthrough. The planner itself uses geometry and graph search. See the [contribution log](contribution-log.md) for credits.
++
++## Before submitting
++
++- Check the [event page](https://www.wemakedevs.org/aws/winter) and [rules](https://www.wemakedevs.org/aws/winter/rules). Each participant should confirm registration, check-in, student verification, team membership and all eligibility conditions.
++- Confirm each person's actual contribution, include it in the writeup and credit all tools and libraries. Add any tools the team used outside this review.
++- Verify the final [public repository](https://github.com/sesank09/sunpocket) and [guest demo](https://sesank09.github.io/sunpocket/) match the version shown, or clearly distinguish the local build. These links were not updated by this repair.
++- Upload a reviewed demo under three minutes to YouTube as public or unlisted. Add the final video link, test links signed out and have the team lead submit once.
+diff --git a/docs/validation.md b/docs/validation.md
+index 9de2a06..bc872e8 100644
+--- a/docs/validation.md
++++ b/docs/validation.md
+@@ -1,9 +1,27 @@
+ # Validation
+ 
++## December 20, 2026 • Fixed local build
++
++The source is based on 538346e plus the included changes. The test host was Linux. Windows batch launch and cloud deployment were not tested.
++
++| Check | Result |
++| --- | --- |
++| Python 3.13, pytest, Ruff | 110 tests passed. Lint and formatting passed. |
++| Node 24, Vitest, TypeScript, Vite | 10 tests passed. The API and Pyodide builds compiled. |
++| AWS SAM CLI 1.175.0 | Template validation with lint passed. The Python 3.14 Lambda package built. |
++| Python launcher | The package ran on local Python 3.12 and 3.14. Seven fixture scenarios, three read endpoints and two error cases passed. |
++| Headless Chromium | Verified close and reopen, alternative selection, jump to arrival, blocked gate, undo, deadline boundary, reset, WebGL and the fallback with WebGL disabled. |
++| Responsive layout | No page overflow at 320, 375, 768, 1024 or 1400 CSS pixels. At 375 the visit editor opened and closed after submission. |
++
++[Build and smoke results](evidence/local-build.txt) · [Local Powertools event](evidence/local-powertools.json)
++
++The local HTTP adapter calls the packaged handler directly. Docker, SAM local emulation, live AWS resources and the published site were outside this run. Local logs do not establish CloudWatch ingestion. No field observation or independent usability session was conducted.
++
++## Earlier evidence from the original build
++
+ Recorded on December 19, 2026, engine 1.0.0, Python 3.14.2 on Windows 11, before the first commit.
+-Run the commands again after any change and update this page.
+ 
+-## Results
++### Results
+ 
+ | Check | Command | Result |
+ | --- | --- | --- |
+@@ -15,7 +33,7 @@ Run the commands again after any change and update this page.
+ | Lambda package | `sam build --template infra/template.yaml` | Built; the built code returned the expected plan |
+ | API scenarios | `python scripts/smoke.py <api>` | All passed, against the local server |
+ 
+-## Sun position
++### Sun position
+ 
+ Compared with the NREL Solar Position Algorithm in pvlib 0.16.1, which shares no code with ours. The
+ set has 240 positions: five cities, four dates, every two hours. The sun was up in 120 of them.
+@@ -28,7 +46,7 @@ set has 240 positions: five cities, four dates, every two hours. The sun was up
+ Reproduce it with `python scripts/solar_error.py`. This checks one algorithm against another. It is not
+ a comparison with a measured sun.
+ 
+-## Blueprint test cases
++### Blueprint test cases
+ 
+ | Case | Where it is tested |
+ | --- | --- |
+@@ -43,7 +61,7 @@ a comparison with a measured sun.
+ | Bad input gets a 400 | `test_bad_inputs_get_a_clear_400` and the tests after it |
+ | Drawn shadows match the planner | `sun.test.ts`: every seat, every daylight minute of the demo day |
+ 
+-## Latency
++### Latency
+ 
+ 200 requests each, one at a time, from the same computer to the **local development server**. This is
+ not AWS latency. Raw data: [evidence/local-api.json](evidence/local-api.json).
+@@ -53,7 +71,7 @@ not AWS latency. Raw data: [evidence/local-api.json](evidence/local-api.json).
+ | New geometry, shadows computed | 90.0 ms | 113.3 ms |
+ | Saved shadows | 23.5 ms | 32.4 ms |
+ 
+-## Live site
++### Live site
+ 
+ https://sesank09.github.io/sunpocket/, checked on December 19, 2026. The planner runs in the browser, so this is not AWS evidence.
+ 
+@@ -64,7 +82,7 @@ https://sesank09.github.io/sunpocket/, checked on December 19, 2026. The planner
+ Planner time inside the browser, 40 requests each, same build served from the same computer:
+ new geometry p50 108 ms, p95 204 ms; saved shadows p50 4 ms, p95 6.5 ms.
+ 
+-## Checked by hand in a browser
++### Checked by hand in a browser
+ 
+ Chromium-based browser, development and production builds, 1360 px and 375 px wide:
+ 
+@@ -76,7 +94,7 @@ Chromium-based browser, development and production builds, 1360 px and 375 px wi
+ 
+ The 3D view logs one deprecation warning, `THREE.Clock`, from inside React Three Fiber. It has no effect.
+ 
+-## Not done
++### Not done
+ 
+ - Nothing has been deployed to AWS, so there is no AWS latency, CloudWatch or CORS evidence.
+ - No real courtyard has been measured or compared with photos.
+diff --git a/frontend/src/components/Answer.tsx b/frontend/src/components/Answer.tsx
+index 8bc505c..20a073e 100644
+--- a/frontend/src/components/Answer.tsx
++++ b/frontend/src/components/Answer.tsx
+@@ -21,6 +21,8 @@ export function Answer({ site, plan, request }: Props) {
+     );
+   }
+   const seat = site.benches.find((b) => b.id === best.seatId)?.name ?? best.seatId;
++  const near = plan.baseline;
++  const nearName = site.benches.find((b) => b.id === near?.seatId)?.name;
+   const places = best.route.nodes
+     .slice(1, -1)
+     .map((id) => site.nodes.find((n) => n.id === id)?.name)
+@@ -28,18 +30,22 @@ export function Answer({ site, plan, request }: Props) {
+     .join(", ");
+   return (
+     <div className="answer">
+-      <h2>
+-        Leave at <b>{best.departure}</b>. Sit at the <b>{seat}</b> until <b>{best.finish}</b>.
+-      </h2>
+-      <p>
+-        You arrive at {best.arrival} after a {best.route.travelMin}-minute walk
+-        {places ? ` (${places})` : ""} and have {best.stayMin} minutes in the sun.
++      <h2>{seat} <span>{best.arrival} – {best.finish}</span></h2>
++      <p className="walk">
++        Leave at <b>{best.departure}</b> · {best.route.travelMin} min walk
++        {request.stepFree ? " · Step-free in site data" : " · Steps allowed"}
+       </p>
+-      <ul>
+-        {best.reasons.map((reason) => (
+-          <li key={reason}>{reason}</li>
+-        ))}
+-      </ul>
++      <div className="sun-total">
++        <strong>{best.stayMin} min</strong> of predicted sun
++        {near && nearName && (
++          <span>Nearest seat · {nearName} at {near.arrival} · <b>{near.clearMin} min</b></span>
++        )}
++      </div>
++      <details>
++        <summary>Route and reasons</summary>
++        {places && <p>Via {places}</p>}
++        <ul>{best.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
++      </details>
+     </div>
+   );
+ }
+diff --git a/frontend/src/components/TripForm.tsx b/frontend/src/components/TripForm.tsx
+index c9f763d..6d71d90 100644
+--- a/frontend/src/components/TripForm.tsx
++++ b/frontend/src/components/TripForm.tsx
+@@ -34,7 +34,7 @@ export function TripForm({ site, sites, draft, changed, problems, onChange, onSu
+       : {};
+ 
+   return (
+-    <form className="trip" onSubmit={submit}>
++    <form id="visit-form" className="trip" onSubmit={submit}>
+       <h2>Your visit</h2>
+       <label>
+         Courtyard
+@@ -90,17 +90,19 @@ export function TripForm({ site, sites, draft, changed, problems, onChange, onSu
+           {problem("earliestDeparture")}
+         </label>
+         <label>
+-          Finish by
++          End sitting by
+           <input
+             type="time"
+             required
+             value={draft.latestFinish}
+             onChange={(e) => set("latestFinish", e.target.value)}
+             {...link("latestFinish")}
++            aria-describedby={link("latestFinish")["aria-invalid"] ? "end-note latestFinish-problem" : "end-note"}
+           />
+           {problem("latestFinish")}
+         </label>
+       </div>
++      <small id="end-note">Return walk excluded. All times are local to the courtyard.</small>
+       <label>
+         Minutes in the sun
+         <input
+diff --git a/frontend/src/lib/preview.test.ts b/frontend/src/lib/preview.test.ts
+new file mode 100644
+index 0000000..309069d
+--- /dev/null
++++ b/frontend/src/lib/preview.test.ts
+@@ -0,0 +1,28 @@
++import { expect, test } from "vitest";
++import type { PlanRequest, PlanResponse, SeatPlan } from "../api/types";
++import { replanPreview } from "./preview";
++
++const request = { earliestDeparture: "09:00" } as PlanRequest;
++const neem = { seatId: "neem", arrival: "09:02" } as SeatPlan;
++const library = { seatId: "library", arrival: "09:08" } as SeatPlan;
++const visit = (recommendation: SeatPlan | null, alternatives: SeatPlan[] = []) => ({
++  request,
++  plan: { recommendation, alternatives } as PlanResponse,
++});
++const first = visit(neem, [library]);
++const manual = { seatId: "neem", minute: 600 };
++
++test("rerouting follows the new arrival even when the request is unchanged", () => {
++  expect(replanPreview(first, visit(library), manual)).toEqual({ seatId: "library", minute: 548 });
++  expect(replanPreview(first, visit({ ...neem, arrival: "09:04" }), manual).minute).toBe(544);
++});
++test("scrubbing survives a route-only update, but resets with a fresh request", () => {
++  expect(replanPreview(first, visit(neem), manual)).toEqual(manual);
++  expect(replanPreview(first, { ...first, request: { ...request } }, manual).minute).toBe(542);
++});
++test("losing an alternative or all seats clears a stale selection", () => {
++  const preview = { seatId: "library", minute: 590 };
++  expect(replanPreview(first, first, preview)).toEqual(preview);
++  expect(replanPreview(first, visit(neem), preview)).toEqual({ seatId: "neem", minute: 542 });
++  expect(replanPreview(first, visit(null), preview)).toEqual({ seatId: null, minute: 540 });
++});
+diff --git a/frontend/src/lib/preview.ts b/frontend/src/lib/preview.ts
+new file mode 100644
+index 0000000..1074d95
+--- /dev/null
++++ b/frontend/src/lib/preview.ts
+@@ -0,0 +1,29 @@
++import type { PlanRequest, PlanResponse, SeatPlan } from "../api/types";
++import { toMinutes } from "./time";
++
++export interface Preview {
++  seatId: string | null;
++  minute: number;
++}
++
++export const atArrival = (seat: SeatPlan | null, request: PlanRequest): Preview => ({
++  seatId: seat?.seatId ?? null,
++  minute: toMinutes(seat?.arrival ?? request.earliestDeparture),
++});
++
++type Visit = { request: PlanRequest; plan: PlanResponse };
++
++/** Keep a scrubbed time only while the user is inspecting the same valid result. */
++export function replanPreview(previous: Visit | null, next: Visit, current: Preview): Preview {
++  const before = previous?.plan.recommendation;
++  const best = next.plan.recommendation;
++  if (!previous || previous.request !== next.request || !best ||
++      before?.seatId !== best.seatId || before.arrival !== best.arrival) {
++    return atArrival(best, next.request);
++  }
++  if (current.seatId === best.seatId) return current;
++  const alternative = next.plan.alternatives.find((s) => s.seatId === current.seatId);
++  if (!alternative) return atArrival(best, next.request);
++  const old = previous.plan.alternatives.find((s) => s.seatId === current.seatId);
++  return old?.arrival === alternative.arrival ? current : atArrival(alternative, next.request);
++}
+diff --git a/frontend/src/scene/PlanView.tsx b/frontend/src/scene/PlanView.tsx
+index 67b5865..a8163d9 100644
+--- a/frontend/src/scene/PlanView.tsx
++++ b/frontend/src/scene/PlanView.tsx
+@@ -69,7 +69,12 @@ export function PlanView({ site, plan, minute, sun, route, chosenSeatId, showSha
+         );
+       })}
+ 
+-      <polyline className="route" points={svgPoints(walk)} />
++      {start && (
++        <g>
++          <polyline className="route-halo" points={svgPoints(walk)} />
++          <polyline className="route" points={svgPoints(walk)} />
++        </g>
++      )}
+       {start && <circle className="route-start" cx={start[0]} cy={-start[1]} r="1.3" />}
+ 
+       {site.buildings.map((b) => (
+diff --git a/frontend/src/scene/SceneBoundary.tsx b/frontend/src/scene/SceneBoundary.tsx
+index 8608e1f..ef07343 100644
+--- a/frontend/src/scene/SceneBoundary.tsx
++++ b/frontend/src/scene/SceneBoundary.tsx
+@@ -3,6 +3,7 @@ import { Component, type ReactNode } from "react";
+ interface Props {
+   fallback: ReactNode;
+   children: ReactNode;
++  onFailure: () => void;
+ }
+ 
+ /** The 3D view needs WebGL and a separate download. If either fails, keep the plan usable. */
+@@ -13,15 +14,11 @@ export class SceneBoundary extends Component<Props, { failed: boolean }> {
+     return { failed: true };
+   }
+ 
++  override componentDidCatch() {
++    this.props.onFailure();
++  }
++
+   override render() {
+-    if (!this.state.failed) return this.props.children;
+-    return (
+-      <>
+-        {this.props.fallback}
+-        <p className="scene-note" role="status">
+-          The 3D view could not start on this device, so this is the overhead plan.
+-        </p>
+-      </>
+-    );
++    return this.state.failed ? this.props.fallback : this.props.children;
+   }
+ }
+diff --git a/frontend/src/styles.css b/frontend/src/styles.css
+index 35c497c..9788986 100644
+--- a/frontend/src/styles.css
++++ b/frontend/src/styles.css
+@@ -579,7 +579,7 @@ tbody th {
+ }
+ 
+ @media (min-width: 60.01rem) and (min-height: 46rem) {
+-  .trip {
++  .visit-panel {
+     position: sticky;
+     top: 1.25rem;
+   }
+@@ -635,3 +635,89 @@ footer {
+   color: var(--ink-soft);
+   text-align: center;
+ }
++
++/* Keep the recommendation, comparison and interactive map together. */
++.sun-mark {
++  display: inline-block;
++  width: 1em;
++  height: .65em;
++  margin-right: .38em;
++  border-radius: 1em 1em 0 0;
++  background: linear-gradient(var(--sun) 73%, transparent 73% 85%, var(--sun) 85%);
++}
++.top button { flex-shrink: 0; }
++.trip { gap: .7rem; box-shadow: 0 4px 16px #16233a09; }
++.trip label, .answer summary { font-weight: 600; }
++.trip input, .trip select { min-width: 0; font-weight: 400; }
++#end-note { line-height: 1.25; }
++.result { gap: 1.6rem; }
++.answer { gap: .4rem; max-width: none; }
++.answer h2 { font-size: clamp(1.65rem, 3vw, 2.4rem); font-weight: 730; }
++.answer h2 span { font-weight: 500; color: #13585c; white-space: nowrap; }
++.answer summary { cursor: pointer; width: fit-content; }
++.answer details[open] summary { margin-bottom: .4rem; }
++.sun-total {
++  padding: .55rem .85rem;
++  background: #fff4d7;
++  border-radius: .4rem;
++  border-left: .3rem solid var(--sun);
++}
++.sun-total span { display: inline-block; margin-left: 1.4rem; }
++.sun-total strong { font-size: 1.18rem; }
++.route-halo {
++  fill: none;
++  stroke: white;
++  stroke-width: 2;
++  stroke-linejoin: round;
++  stroke-linecap: round;
++}
++.preview-bar {
++  display: flex;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: .35rem .75rem;
++  padding: .35rem .6rem .35rem .9rem;
++  border-radius: .5rem;
++  background: var(--surface);
++  min-height: 3.3rem;
++}
++.preview-bar span { font-variant-numeric: tabular-nums; margin-right: auto; }
++.preview-bar button { min-height: 2.6rem; padding: .3rem .65rem; font-size: .93rem; }
++.preview-bar button:disabled { opacity: .65; cursor: wait; }
++.scene-bar p { flex: 1 1 18rem; }
++@media (max-width: 74rem) {
++  .sun-total span { display: block; margin-left: 0; }
++}
++@media (max-width: 40rem) {
++  .top { gap: .45rem; }
++  .top div p { font-size: .83rem; }
++  .top button { padding: .4rem .6rem; }
++  .trip { padding: 1rem; }
++  .trip .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
++  .trip input[type=time] { padding-inline: .15rem; font-size: .95rem; }
++  .answer h2 span { display: block; }
++  .preview-bar { padding: .55rem; }
++  .preview-bar button { width: 100%; }
++  .plan-view { height: auto; aspect-ratio: 1 / 1; }
++}
++
++.edit-trip { display: none; }
++.sun-total b { white-space: nowrap; }
++@media (max-width: 60rem) {
++  .layout { gap: 1rem; }
++  .edit-trip {
++    display: flex;
++    justify-content: space-between;
++    align-items: center;
++    flex-wrap: wrap;
++    gap: .2rem .5rem;
++    width: 100%;
++    font-size: .94rem;
++    background: var(--surface);
++    border-color: var(--line);
++    padding-inline: .75rem;
++  }
++  .edit-trip strong::after { content: " +"; }
++  .edit-trip[aria-expanded="true"] strong::after { content: " −"; }
++  .edit-trip[aria-expanded="false"] + .trip { display: none; }
++}
+diff --git a/frontend/src/views/Planner.tsx b/frontend/src/views/Planner.tsx
+index 2d8f22e..c11bddd 100644
+--- a/frontend/src/views/Planner.tsx
++++ b/frontend/src/views/Planner.tsx
+@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
+ import { ApiError, getPlan, getSite, IN_BROWSER, listSites, type FieldProblem } from "../api/client";
+ import type { PlanRequest, PlanResponse, Scenario, Site } from "../api/types";
+ import { TripForm } from "../components/TripForm";
+-import { toMinutes } from "../lib/time";
++import { atArrival, replanPreview } from "../lib/preview";
+ import { Results } from "./Results";
+ 
+ const GUEST_VISIT: PlanRequest = {
+@@ -48,15 +48,17 @@ export function Planner() {
+   const [planFailure, setPlanFailure] = useState<Failure | null>(null);
+   const [busy, setBusy] = useState(true);
+   const [attempt, setAttempt] = useState(0);
+-  const [minute, setMinute] = useState(toMinutes(GUEST_VISIT.earliestDeparture));
++  const [preview, setPreview] = useState(() => atArrival(null, GUEST_VISIT));
++  const [editing, setEditing] = useState(false);
+   const [resets, setResets] = useState(0);
+-  const lastRequest = useRef<PlanRequest | null>(null);
++  const lastResult = useRef<Planned | null>(null);
+ 
+   const siteId = question.request.siteId;
+   useEffect(() => {
+     const control = new AbortController();
+     Promise.all([getSite(siteId, control.signal), listSites(control.signal)])
+       .then(([nextSite, nextSites]) => {
++        if (control.signal.aborted) return;
+         setSite(nextSite);
+         setSites(nextSites);
+         setSiteFailure(null);
+@@ -73,18 +75,20 @@ export function Planner() {
+     const timer = setTimeout(() => {
+       getPlan(question.request, question.scenario, control.signal)
+         .then((plan) => {
+-          // A new visit moves the clock to the arrival; changing the courtyard leaves it alone.
+-          if (lastRequest.current !== question.request) {
+-            lastRequest.current = question.request;
+-            setMinute(toMinutes(plan.recommendation?.arrival ?? question.request.earliestDeparture));
+-          }
+-          setResult({ ...question, plan });
++          if (control.signal.aborted) return;
++          const next = { ...question, plan };
++          const previous = lastResult.current;
++          lastResult.current = next;
++          setPreview((current) => replanPreview(previous, next, current));
++          setResult(next);
+           setPlanFailure(null);
+           setBusy(false);
+         })
+         .catch((error: unknown) => {
+           if (control.signal.aborted) return;
+-          setPlanFailure(describe(error));
++          const problem = describe(error);
++          if (problem.fields.length) setEditing(true);
++          setPlanFailure(problem);
+           setBusy(false);
+         });
+     }, SETTLE_MS);
+@@ -95,6 +99,7 @@ export function Planner() {
+   }, [question, attempt]);
+ 
+   const reset = () => {
++    setEditing(false);
+     setDraft(GUEST_VISIT);
+     // A new object, so the clock returns to the arrival even if nothing else changed.
+     setQuestion({ request: { ...GUEST_VISIT }, scenario: NO_CHANGES });
+@@ -106,7 +111,7 @@ export function Planner() {
+     <>
+       <header className="top">
+         <div>
+-          <h1>SunPocket</h1>
++          <h1><span className="sun-mark" aria-hidden="true" />SunPocket</h1>
+           <p>Find the sun before it moves.</p>
+         </div>
+         <button type="button" onClick={reset}>
+@@ -130,21 +135,32 @@ export function Planner() {
+         {!site && !failure && (
+           <p className="loading">
+             {IN_BROWSER
+-              ? "Starting the planner in your browser. The first visit downloads a few megabytes…"
++              ? "Preparing your first plan. Your browser is downloading the sunlight calculator…"
+               : "Loading the courtyard…"}
+           </p>
+         )}
+         {site && (
+           <div className="layout">
+-            <TripForm
+-              site={site}
+-              sites={sites}
+-              draft={draft}
+-              changed={!sameVisit(draft, question.request)}
+-              problems={planFailure?.fields ?? []}
+-              onChange={setDraft}
+-              onSubmit={() => setQuestion({ ...question, request: { ...draft } })}
+-            />
++            <div className="visit-panel">
++              <button className="edit-trip" type="button" aria-controls="visit-form"
++                aria-expanded={editing}
++                onClick={() => setEditing((open) => !open)}>
++                <strong>{editing ? "Hide visit" : sameVisit(draft, question.request) ? "Edit visit" : "Unsaved edits"}</strong>
++                <span>{question.request.earliestDeparture} – {question.request.latestFinish} · {question.request.durationMin} min</span>
++              </button>
++              <TripForm
++                site={site}
++                sites={sites}
++                draft={draft}
++                changed={!sameVisit(draft, question.request)}
++                problems={planFailure?.fields ?? []}
++                onChange={setDraft}
++                onSubmit={() => {
++                  setEditing(false);
++                  setQuestion({ ...question, request: { ...draft } });
++                }}
++              />
++            </div>
+             <div className="result" aria-busy={busy}>
+               {result ? (
+                 <Results
+@@ -153,8 +169,8 @@ export function Planner() {
+                   result={result}
+                   scenario={question.scenario}
+                   busy={busy}
+-                  minute={minute}
+-                  onMinute={setMinute}
++                  preview={preview}
++                  onPreview={setPreview}
+                   onScenario={(scenario) => setQuestion({ ...question, scenario })}
+                 />
+               ) : (
+diff --git a/frontend/src/views/Results.tsx b/frontend/src/views/Results.tsx
+index 4ae1b56..55d713a 100644
+--- a/frontend/src/views/Results.tsx
++++ b/frontend/src/views/Results.tsx
+@@ -5,7 +5,8 @@ import { Baseline } from "../components/Baseline";
+ import { Challenge } from "../components/Challenge";
+ import { DayChart } from "../components/DayChart";
+ import { compass, sunAt } from "../lib/sun";
+-import { dayAxis, toClock } from "../lib/time";
++import { atArrival, type Preview } from "../lib/preview";
++import { dayAxis, toClock, toMinutes } from "../lib/time";
+ import { PlanView } from "../scene/PlanView";
+ import { SceneBoundary } from "../scene/SceneBoundary";
+ import type { Planned } from "./Planner";
+@@ -18,8 +19,8 @@ interface Props {
+   /** The latest edits, which can be a moment ahead of the plan on screen. */
+   scenario: Scenario;
+   busy: boolean;
+-  minute: number;
+-  onMinute: (minute: number) => void;
++  preview: Preview;
++  onPreview: (next: Preview) => void;
+   onScenario: (scenario: Scenario) => void;
+ }
+ 
+@@ -34,10 +35,26 @@ function withScenario(site: Site, scenario: Scenario): Site {
+   };
+ }
+ 
+-export function Results({ site, result, scenario, busy, minute, onMinute, onScenario }: Props) {
++export function Results({ site, result, scenario, busy, preview, onPreview, onScenario }: Props) {
+   const [view, setView] = useState<"plan" | "3d">("plan");
+   const [showShadows, setShowShadows] = useState(true);
+-  const [selectedId, setSelectedId] = useState<string | null>(null);
++  const [sceneError, setSceneError] = useState(false);
++  const open3D = () => {
++    try {
++      const context = document.createElement("canvas").getContext("webgl2");
++      if (!context) {
++        setSceneError(true);
++        return;
++      }
++      context.getExtension("WEBGL_lose_context")?.loseContext();
++      setSceneError(false);
++      setView("3d");
++    } catch {
++      setSceneError(true);
++      setView("plan");
++    }
++  };
++  const { seatId: selectedId, minute } = preview;
+   const { plan, request } = result;
+ 
+   // Draw the courtyard this plan was made for, not edits still being worked out.
+@@ -46,6 +63,11 @@ export function Results({ site, result, scenario, busy, minute, onMinute, onScen
+   const now = Math.min(Math.max(minute, axis.start), axis.end, 1439);
+   const sun = sunAt(plan.sun, now, site.northOrientationDeg);
+   const shown = plan.alternatives.find((p) => p.seatId === selectedId) ?? plan.recommendation;
++  const alternate = shown && shown.seatId !== plan.recommendation?.seatId;
++  const seatName = site.benches.find((s) => s.id === shown?.seatId)?.name;
++  const closed = scenario.closedEdges.at(-1);
++  const edgeId = closed ?? plan.recommendation?.route.edges.at(-1);
++  const path = site.edges.find((e) => e.id === edgeId);
+   const scene = {
+     site: drawnSite,
+     plan,
+@@ -67,7 +89,7 @@ export function Results({ site, result, scenario, busy, minute, onMinute, onScen
+       <section className="scene" aria-label="Courtyard">
+         <div className="scene-bar">
+           <p>
+-            {site.dataSource === "synthetic" && <strong>Invented courtyard, not a real place. </strong>}
++            {site.dataSource === "synthetic" && <strong>Simulated courtyard. </strong>}
+             {sun
+               ? `At ${toClock(now)} the sun is ${Math.round(sun.elevation)}° high in the ${compass(sun.azimuth)}.`
+               : `At ${toClock(now)} the sun is down.`}
+@@ -81,15 +103,43 @@ export function Results({ site, result, scenario, busy, minute, onMinute, onScen
+               <button type="button" aria-pressed={view === "plan"} onClick={() => setView("plan")}>
+                 Plan
+               </button>
+-              <button type="button" aria-pressed={view === "3d"} onClick={() => setView("3d")}>
++              <button type="button" aria-pressed={view === "3d"} onClick={open3D}>
+                 3D
+               </button>
+             </div>
+           </div>
+         </div>
++        <div className="preview-bar">
++          <span>
++            <b>{alternate ? "Alternative" : "Map"}</b> · {seatName ? seatName + " · " : ""}{toClock(now)}
++          </span>
++          {!alternate && path && (
++            <button type="button" disabled={busy} onClick={() => onScenario({
++              ...scenario,
++              closedEdges: closed ? scenario.closedEdges.slice(0, -1) : [...scenario.closedEdges, path.id],
++            })}>
++              {closed ? "Reopen" : "Close"} {path.name}
++            </button>
++          )}
++          {shown && now !== toMinutes(shown.arrival) && (
++            <button type="button" onClick={() => onPreview(atArrival(shown, request))}>
++              Jump to arrival · {shown.arrival}
++            </button>
++          )}
++          {alternate && (
++            <button type="button" onClick={() => onPreview(atArrival(plan.recommendation, request))}>
++              Show recommendation
++            </button>
++          )}
++        </div>
++        {sceneError && (
++          <p className="scene-note" role="status">
++            3D is unavailable. The overhead plan shows the same route. Select 3D to retry.
++          </p>
++        )}
+         <div className="scene-frame">
+           {view === "3d" ? (
+-            <SceneBoundary fallback={overhead}>
++            <SceneBoundary fallback={overhead} onFailure={() => { setSceneError(true); setView("plan"); }}>
+               <Suspense fallback={<p className="loading">Loading the 3D view…</p>}>
+                 <div className="scene-3d">
+                   <CourtyardScene {...scene} />
+@@ -115,8 +165,11 @@ export function Results({ site, result, scenario, busy, minute, onMinute, onScen
+         axis={axis}
+         minute={now}
+         selectedId={shown?.seatId ?? null}
+-        onMinute={onMinute}
+-        onSelect={setSelectedId}
++        onMinute={(minute) => onPreview({ ...preview, minute })}
++        onSelect={(id) => {
++          const seat = plan.alternatives.find((s) => s.seatId === id) ?? plan.recommendation;
++          onPreview(atArrival(seat, request));
++        }}
+       />
+       <Baseline site={site} plan={plan} request={request} />
+       <Challenge
+@@ -124,7 +177,7 @@ export function Results({ site, result, scenario, busy, minute, onMinute, onScen
+         scenario={scenario}
+         plan={plan}
+         busy={busy}
+-        route={shown?.route ?? null}
++        route={plan.recommendation?.route ?? null}
+         onChange={onScenario}
+       />
+ 
+diff --git a/requirements-dev.txt b/requirements-dev.txt
+index 187ffc8..e8128b7 100644
+--- a/requirements-dev.txt
++++ b/requirements-dev.txt
+@@ -1,5 +1,5 @@
+ pytest==9.2.0
+-tzdata==2026.3
++-r backend/requirements.txt
+ ruff==0.17.8
+ cfn-lint==1.64.0
+ # Only to regenerate reference data: pvlib==0.16.1
+diff --git a/scripts/browser-demo.mjs b/scripts/browser-demo.mjs
+new file mode 100644
+index 0000000..edbcffa
+--- /dev/null
++++ b/scripts/browser-demo.mjs
+@@ -0,0 +1,36 @@
++// Fallback for machines with Node and no Python. All planner work runs in the browser.
++import { createServer } from "node:http";
++import { readFile, stat } from "node:fs/promises";
++import { fileURLToPath } from "node:url";
++import { extname, join, sep } from "node:path";
++import { spawn } from "node:child_process";
++
++const root = fileURLToPath(new URL("../frontend/dist-browser/", import.meta.url));
++const mime = {
++  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript",
++  ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2",
++  ".wasm": "application/wasm", ".zip": "application/zip", ".svg": "image/svg+xml",
++};
++await stat(join(root, "index.html"));
++const server = createServer(async (req, res) => {
++  try {
++    const url = new URL(req.url, "http://127.0.0.1");
++    const name = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
++    if (!["GET", "HEAD"].includes(req.method) || !/^[a-zA-Z0-9._/-]+$/.test(name)) throw Error();
++    const file = join(root, name);
++    if (!file.startsWith(root) || file.endsWith(sep) || !mime[extname(file)]) throw Error();
++    const content = await readFile(file);
++    res.writeHead(200, { "Content-Type": mime[extname(file)], "Cache-Control": "no-store" });
++    res.end(content);
++  } catch {
++    res.writeHead(404).end();
++  }
++});
++server.listen(8787, "127.0.0.1", () => {
++  const url = "http://127.0.0.1:8787/";
++  console.log("SunPocket | Browser-only demo | " + url + " | Ctrl+C to stop");
++  console.log("Python runs in your browser. This mode skips the SAM package and server metrics.");
++  if (process.platform === "win32" && !process.argv.includes("--no-open")) {
++    spawn("explorer.exe", [url], { stdio: "ignore" }).on("error", () => console.log("Open " + url));
++  }
++});
+diff --git a/scripts/demo.py b/scripts/demo.py
+new file mode 100644
+index 0000000..2a5a8e9
+--- /dev/null
++++ b/scripts/demo.py
+@@ -0,0 +1,67 @@
++"""Serve the compiled interface and SAM-built Python package on loopback only."""
++
++from __future__ import annotations
++
++import argparse
++import os
++import sys
++import webbrowser
++from functools import partial
++from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++PACKAGE = ROOT / ".aws-sam/build/Planner"
++WEB = ROOT / "frontend/dist"
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--port", type=int, default=8787)
++    parser.add_argument("--no-open", action="store_true")
++    args = parser.parse_args()
++    if sys.version_info < (3, 12):  # noqa: UP036 - check the standalone launcher before importing
++        sys.exit("Please use Python 3.12 or newer.")
++    if not (PACKAGE / "handler.py").is_file() or not (WEB / "index.html").is_file():
++        sys.exit("Extract the entire demo ZIP or rebuild both packages as described in START_HERE.md.")
++    os.environ.pop("SUNPOCKET_TABLE", None)
++    os.environ["SUNPOCKET_DATA_DIR"] = str(ROOT / "data")
++    sys.path.insert(0, str(PACKAGE))
++    from aws_lambda_powertools import __version__
++
++    from local_server import Handler, get_store
++
++    class Demo(Handler, SimpleHTTPRequestHandler):
++        def do_GET(self):
++            if self.path.startswith("/api/"):
++                self.path = self.path[4:]
++                self._serve()
++            else:
++                SimpleHTTPRequestHandler.do_GET(self)
++
++        def do_POST(self):
++            if not self.path.startswith("/api/"):
++                self.close_connection = True
++                return self.send_error(404)
++            self.path = self.path[4:]
++            self._serve()
++
++        def list_directory(self, path):
++            self.send_error(404)
++
++    get_store()
++    with ThreadingHTTPServer(("127.0.0.1", args.port), partial(Demo, directory=str(WEB))) as server:
++        url = f"http://127.0.0.1:{server.server_port}/"
++        print(f"SunPocket | {url} | Ctrl+C to stop", flush=True)
++        print(f"Local Python | SAM package: .aws-sam/build/Planner | AWS Lambda Powertools {__version__}")
++        print("Metrics below are local. No cloud services are contacted.", flush=True)
++        if not args.no_open:
++            webbrowser.open(url)
++        try:
++            server.serve_forever()
++        except KeyboardInterrupt:
++            pass
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/smoke.py b/scripts/smoke.py
+index 0ede3d9..241fbc5 100644
+--- a/scripts/smoke.py
++++ b/scripts/smoke.py
+@@ -65,6 +65,8 @@ def commit() -> str:
+     def git(*args: str) -> str:
+         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+ 
++    if not (ROOT / ".git").exists():
++        return "source snapshot"
+     head = git("rev-parse", "--short", "HEAD")
+     if not head or head == "HEAD":
+         return "uncommitted"
+@@ -89,6 +91,7 @@ def main() -> None:
+         status, result = send(f"{api}/plan", {**BASE, **case["changes"]})
+         plan, expect = result.get("recommendation"), case["expect"]
+         passed = status == 200 and result["status"] == expect["status"]
++        passed = passed and (plan is not None) == ("seatId" in expect)
+         if passed and plan:
+             passed = (plan["seatId"], plan["arrival"], plan["route"]["edges"]) == (
+                 expect["seatId"],

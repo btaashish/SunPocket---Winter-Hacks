@@ -1,0 +1,37 @@
+{
+  "_aws": {
+    "Timestamp": 1797779560321,
+    "CloudWatchMetrics": [
+      {
+        "Namespace": "SunPocket",
+        "Dimensions": [
+          [
+            "Route"
+          ]
+        ],
+        "Metrics": [
+          {
+            "Name": "DurationMs",
+            "Unit": "Milliseconds"
+          },
+          {
+            "Name": "ClientErrors",
+            "Unit": "Count"
+          },
+          {
+            "Name": "ServerErrors",
+            "Unit": "Count"
+          }
+        ]
+      }
+    ]
+  },
+  "Route": "plan",
+  "status": 200,
+  "engineVersion": "1.0.0",
+  "planStatus": "plan_found",
+  "cache": "hit",
+  "DurationMs": 1.36,
+  "ClientErrors": 0.0,
+  "ServerErrors": 0.0
+}
